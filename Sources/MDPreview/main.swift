@@ -732,9 +732,9 @@ if isSelftest {
                    "openInCurrentWindowOrNew 当前窗口覆盖打开(菜单打开语义)")
         }
 
-        // Home 按钮:一键回到当前用户 Home 目录(与锚点菜单选择同一重锚路径;
-        // 已在 Home 时置灰)。按钮状态在后台重扫回填后更新——按**目标状态**等待,
-        // 不用「条目数变化」当信号:新旧链条目数相同时它会立即退出,与异步 rescan 竞态。
+        // Home 按钮:未在 Home 时回 Home;已在 Home 且有打开文件时回文档目录
+        // (与锚点菜单选择同一重锚路径)。按钮状态在后台重扫回填后更新——按**目标
+        // 状态**等待,不用「条目数变化」当信号:新旧链条目数相同时它会立即退出。
         func waitUntil(_ timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
             var waited = 0.0
             while !condition() && waited < timeout {
@@ -744,17 +744,53 @@ if isSelftest {
             return condition()
         }
         if let drawer = doc.drawerForDiagnostics {
-            let homeTarget = drawer.homeTargetForDiagnostics
-            let homeChain = DirectoryTree.ancestorChain(of: homeTarget).count
+            let home = drawer.homeDirectoryForDiagnostics
+            let documentDirectory = drawer.documentDirectoryForDiagnostics
+            let homeChain = DirectoryTree.ancestorChain(of: home).count
+            let documentChain = documentDirectory.map { DirectoryTree.ancestorChain(of: $0).count }
+            report(documentDirectory != nil, "文件模式记录了当前文档目录")
+            report(drawer.homeTargetForDiagnostics == home && drawer.homeButtonEnabledForDiagnostics,
+                   "未在 Home 且有文件时 Home 目标=Home 且可用")
             drawer.debugHomePress()
-            let settled = waitUntil(3.0) {
-                drawer.anchorItemCountForDiagnostics == homeChain
-                    && !drawer.homeButtonEnabledForDiagnostics
+            let atHome = waitUntil(3.0) {
+                doc.anchorRootForDiagnostics == home
+                    && drawer.anchorItemCountForDiagnostics == homeChain
             }
-            report(doc.anchorRootForDiagnostics == homeTarget, "Home 按钮重锚到 Home 目录")
-            report(drawer.anchorItemCountForDiagnostics == homeChain,
-                   "Home 锚点菜单=Home 父级链(\(drawer.anchorItemCountForDiagnostics)/\(homeChain))")
-            report(settled && !drawer.homeButtonEnabledForDiagnostics, "已在 Home 时 Home 按钮置灰")
+            report(atHome, "Home 按钮重锚到 Home 目录")
+            report(drawer.homeTargetForDiagnostics == documentDirectory,
+                   "已在 Home 时 Home 目标=文档所在目录")
+            report(drawer.homeButtonEnabledForDiagnostics,
+                   "已在 Home 且有文件时 Home 仍可用")
+            report(drawer.homeButtonTooltipForDiagnostics.contains("文档"),
+                   "Home 提示切换为回到文档所在目录(\(drawer.homeButtonTooltipForDiagnostics))")
+            drawer.debugHomePress()
+            let backToDocument = waitUntil(3.0) {
+                doc.anchorRootForDiagnostics == documentDirectory
+                    && drawer.anchorItemCountForDiagnostics == (documentChain ?? -1)
+            }
+            report(backToDocument, "再按 Home 回到文档所在目录")
+            report(drawer.homeTargetForDiagnostics == home, "回到文档目录后 Home 目标=Home")
+            report(drawer.homeButtonTooltipForDiagnostics.contains("Home"),
+                   "Home 提示切回 Home 目录(\(drawer.homeButtonTooltipForDiagnostics))")
+
+            // 无文件(目录模式):不在 Home 时仍可回 Home;已在 Home 时无动作、置灰
+            _ = waitUntil(8.0) { doc.isReady && !doc.isLoadingContent }
+            doc.openDirectory(at: dirURL)
+            let noFileReady = waitUntil(3.0) {
+                doc.fileURL == nil && doc.anchorRootForDiagnostics == dirURL
+            }
+            report(noFileReady, "无文件目录模式就绪(根=打开目录)")
+            report(drawer.homeButtonEnabledForDiagnostics,
+                   "无文件但不在 Home 时 Home 仍可用")
+            drawer.debugHomePress()
+            let noFileAtHome = waitUntil(3.0) {
+                doc.anchorRootForDiagnostics == home
+                    && drawer.anchorItemCountForDiagnostics == homeChain
+            }
+            report(noFileAtHome && !drawer.homeButtonEnabledForDiagnostics,
+                   "无文件且已在 Home 时 Home 置灰")
+            report(drawer.homeTargetForDiagnostics == nil,
+                   "无文件且已在 Home 时 Home 无目标")
         }
 
         // 边界拖拽调宽:宽度随位移变化、窗口宽度不动、收起按当前宽度缩回

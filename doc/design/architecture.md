@@ -2,7 +2,7 @@
 layer: design
 module: global
 status: current
-updated: 2026-11-28
+updated: 2026-12-13
 ---
 
 # 系统架构与设计取舍
@@ -202,13 +202,18 @@ Milkdown 7.7（ProseMirror）及其插件装配归 `components/editor`，明细�
   语义取舍:lazy 下不做「无 md 后代目录剪枝」——暂无 md 的目录也显示
   (展开为空),文件仍只列可展示 md。
 - **锚定契约**:抽屉头部是锚点路径控件(`DrawerAnchorControl`):铺满「抽屉宽
-  − Home/刷新两个按钮 − 间距」,显示当前锚点的 Finder 同款文件夹图标 + 目录名
+  − 显示隐藏/Home/刷新三个按钮 − 间距」,显示当前锚点的 Finder 同款文件夹图标 + 目录名
   + 展开箭头;点击弹出当前锚点到文件系统根的父级链(`DirectoryTree.ancestorChain`,
   纯路径逻辑)菜单——每条带同一套 Finder 图标(FinderIcon 单点)、当前锚点勾选,
   并按链上序号 `indentationLevel` 逐级右移(图标与标题一起缩进,与下方大纲树
-  共用「越深越右」的视觉语言),选中即重锚。右侧 Home 按钮把抽屉根切回
-  `homeDirectoryForCurrentUser`(与菜单选择同一 `onAnchorSelected` 路径,已在
-  Home 时置灰),刷新按钮重扫(单点 rescan)。锚点
+  共用「越深越右」的视觉语言),选中即重锚。右侧 Home 按钮在**用户 Home 与
+  当前文档目录之间切换**(与菜单选择同一 `onAnchorSelected` 路径):根不在 Home
+  时切回 `homeDirectoryForCurrentUser`;已在 Home 且当前有打开文件时切到该文件
+  所在文件夹(再按回 Home);没有打开文件时只保留「回 Home」这一动作。按钮可用
+  性 = 目标动作存在(目标与当前根重合即无动作、置灰),tooltip/无障碍标签随目标在「回到
+  当前用户 Home 目录」/「回到文档所在目录」之间变化。文档目录由窗口控制器以
+  `fileURL` 的父目录投影给抽屉,抽屉不自行推断;目录不存在时沿用 `anchorDrawer`
+  的目录校验静默失败。刷新按钮重扫(单点 rescan)。锚点
   单字段两模式共用:目录模式 = 打开的目录;文件模式 = 最近一次锚定。
   打开来源决定重锚:抽屉双击 `openDocument(at:reanchor: false)` 不重锚
   (锚定祖先目录后跨多层打开的支撑),其余来源默认重锚为文件所在目录;

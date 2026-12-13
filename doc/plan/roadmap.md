@@ -2,7 +2,7 @@
 layer: plan
 module: global
 status: current
-updated: 2026-11-28
+updated: 2026-12-14
 ---
 
 # 技术债修复路线图
@@ -47,6 +47,7 @@ updated: 2026-11-28
 | [2026-11-20-dock-window-menu](../works/2026-11-20-dock-window-menu/brief.md) | Dock 右键菜单切换已打开窗口（按窗口创建序列出、当前窗口勾选、点击前置/恢复最小化；新增 `--dockmenu-test`） | 功能/P3 | S | 无 | 🔄 执行中（`--dockmenu-test` 8 项 + selftest/multiwindow/context-menu 回归全绿；待用户真机右键点验） |
 
 | [2026-11-27-link-interaction](../history/works/2026-11-27-link-interaction/brief.md) | 链接悬停「编辑 / 访问链接」+ 行内 Markdown 源码编辑（MarkView；新增 `openLink` 内核请求，网页交默认浏览器、本地 md/代码仍在应用内） | 功能/P2 | M | 无 | ✅ 已完成（已归档；selftest 146 / Node 92 / multiwindow / context-menu / release；用户 2026-11-28 验收） |
+| [2026-12-13-home-document-toggle](../history/works/2026-12-13-home-document-toggle/brief.md) | Home 按钮在用户 Home 与当前文档目录之间切换（无文件时按动作可用性置灰；tooltip/无障碍标签随目标变化） | 功能/P2 | S | 无 | ✅ 已完成（已归档；selftest 152 / drawer 52 / ctx 12 / multi 10+2 既有失败；用户 2026-12-14 点验） |
 
 ## 批次与依赖链
 

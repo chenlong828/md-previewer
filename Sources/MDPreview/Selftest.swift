@@ -1069,8 +1069,9 @@ func greet() -> String {
         testImageStore()
         testImageCleanup()
 
-        // ── 文件抽屉目录扫描(过滤/剪枝/防环/防深)与显示隐藏开关
+        // ── 文件抽屉目录扫描(过滤/剪枝/防环/防深)、Home 目标与显示隐藏开关
         testDirectoryTree()
+        testHomeTarget()
         testDrawerHiddenToggle()
 
         // ── 图片节点渲染/编辑框/插入桥(点击编辑与 Esc 还原的 web 行为往返)
@@ -1605,6 +1606,45 @@ func greet() -> String {
         } catch {
             pass("目录扫描-根不可读抛错")
         }
+    }
+
+    /// Home 按钮目标纯逻辑:不在 Home → Home;已在 Home 且有文档目录 → 文档目录;
+    /// 无文件且已在 Home → 无动作。覆盖文件模式 / 目录模式 / 空白窗口 / 文档目录=Home。
+    private func testHomeTarget() {
+        let home = URL(fileURLWithPath: "/Users/selftest-home")
+        let project = home.appendingPathComponent("project")
+        let documentDirectory = project.appendingPathComponent("docs")
+        func expect(_ label: String, _ actual: URL?, _ expected: URL?) {
+            if actual?.standardizedFileURL == expected?.standardizedFileURL {
+                pass("Home 目标-\(label)")
+            } else {
+                fail("Home 目标-\(label) → \(actual?.path ?? "nil"),期望 \(expected?.path ?? "nil")")
+            }
+        }
+        expect("未在 Home 回 Home",
+               FileDrawerView.homeTarget(currentRoot: documentDirectory,
+                                         documentDirectory: documentDirectory,
+                                         homeDirectory: home), home)
+        expect("已在 Home 且有文件回文档目录",
+               FileDrawerView.homeTarget(currentRoot: home,
+                                         documentDirectory: documentDirectory,
+                                         homeDirectory: home), documentDirectory)
+        expect("已在 Home 且无文件无动作",
+               FileDrawerView.homeTarget(currentRoot: home,
+                                         documentDirectory: nil,
+                                         homeDirectory: home), nil)
+        expect("空白窗口无根仍可回 Home",
+               FileDrawerView.homeTarget(currentRoot: nil,
+                                         documentDirectory: nil,
+                                         homeDirectory: home), home)
+        expect("文档目录等于 Home 不重复动作",
+               FileDrawerView.homeTarget(currentRoot: home,
+                                         documentDirectory: home,
+                                         homeDirectory: home), nil)
+        expect("目录模式不在 Home 仍可回 Home",
+               FileDrawerView.homeTarget(currentRoot: project,
+                                         documentDirectory: nil,
+                                         homeDirectory: home), home)
     }
 
     /// 抽屉「显示隐藏文件」开关:视图级端到端(真实扫描 + 真实 outline 数据源 + 偏好)。

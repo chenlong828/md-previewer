@@ -43,6 +43,9 @@ final class FileDrawerView: NSView, NSOutlineViewDataSource, NSOutlineViewDelega
     private var root: DirectoryTree.Node?
     /// 当前高亮的文档 url(rescan 后保持选中)
     private var selectedURL: URL?
+    /// 当前打开文件所在目录(窗口控制器投影;nil = 无打开文件)。
+    /// 只服务 Home 按钮的二次落点,不作为选中/装载的权威。
+    private var documentDirectoryURL: URL?
     /// 展开态记忆(按目录路径;重扫重建树后恢复,子层同步装载逐级展开)
     private var expandedPaths = Set<String>()
     /// 根层扫描代际:后台扫描完成回主线程时只应用最新一代,过期结果丢弃
@@ -86,6 +89,7 @@ final class FileDrawerView: NSView, NSOutlineViewDataSource, NSOutlineViewDelega
         super.init(frame: frameRect)
         setupUI()
         refreshHiddenToggle()
+        refreshHomeButton()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -213,6 +217,7 @@ final class FileDrawerView: NSView, NSOutlineViewDataSource, NSOutlineViewDelega
         rootURL = target
         expandedPaths.removeAll()
         selectedURL = nil
+        refreshHomeButton() // 换根后 Home 目标立即重算,不等后台扫描回填
         rescan()
     }
 
@@ -424,11 +429,20 @@ final class FileDrawerView: NSView, NSOutlineViewDataSource, NSOutlineViewDelega
         onAnchorSelected?(url)
     }
 
-    /// Home 按钮的目标目录(自检断言重锚落点)
-    var homeTargetForDiagnostics: URL { homeURL }
+    /// Home 按钮的当前目标(nil = 无可执行动作;自检断言重锚落点)
+    var homeTargetForDiagnostics: URL? { currentHomeTarget }
 
-    /// Home 按钮当前是否可用(已在 Home 时置灰;自检断言状态判断)
+    /// 当前用户 Home 目录(自检断言第一落点)
+    var homeDirectoryForDiagnostics: URL { homeURL }
+
+    /// 当前打开文件所在目录(nil = 无打开文件;自检断言第二落点)
+    var documentDirectoryForDiagnostics: URL? { documentDirectoryURL }
+
+    /// Home 按钮当前是否可用(目标等于当前根时置灰;自检断言状态判断)
     var homeButtonEnabledForDiagnostics: Bool { homeButton.isEnabled }
+
+    /// Home 按钮当前提示(自检断言提示随目标变化)
+    var homeButtonTooltipForDiagnostics: String { homeButton.toolTip ?? "" }
 
     /// 模拟点击 Home 按钮(走 homeAction 同一路径)
     func debugHomePress() {
@@ -458,19 +472,64 @@ final class FileDrawerView: NSView, NSOutlineViewDataSource, NSOutlineViewDelega
     private func rebuildAnchorMenu() {
         let chain = rootURL.map { DirectoryTree.ancestorChain(of: $0) } ?? []
         anchorControl.update(chain: chain)
-        homeButton.isEnabled = rootURL?.standardizedFileURL != homeURL // 已在 Home 时置灰
+        refreshHomeButton()
     }
 
-    /// 当前用户 Home 目录(Home 按钮的回退目标)
+    /// 当前用户 Home 目录(Home 按钮的第一落点)
     private var homeURL: URL {
         FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
     }
 
+    /// Home 目标的纯逻辑(自检直接断言):
+    /// 不在 Home → Home;已在 Home 且有文档目录 → 文档目录;否则 nil(无动作)。
+    /// 文档目录等于 Home 时返回 nil,避免按钮"按了不动"。
+    static func homeTarget(currentRoot: URL?, documentDirectory: URL?, homeDirectory: URL) -> URL? {
+        let home = homeDirectory.standardizedFileURL
+        let root = currentRoot?.standardizedFileURL
+        if root == home {
+            guard let document = documentDirectory?.standardizedFileURL, document != home else { return nil }
+            return document
+        }
+        return home
+    }
+
+    /// 当前 Home 目标(nil = 按钮不可用)
+    private var currentHomeTarget: URL? {
+        Self.homeTarget(currentRoot: rootURL, documentDirectory: documentDirectoryURL, homeDirectory: homeURL)
+    }
+
+    /// 写入当前打开文件所在目录(窗口控制器在打开/另存为后投影;抽屉不自行推断)
+    func setDocumentDirectory(_ url: URL?) {
+        let target = url?.standardizedFileURL
+        guard target != documentDirectoryURL else { return }
+        documentDirectoryURL = target
+        refreshHomeButton()
+    }
+
+    /// Home 按钮状态与提示:可用性 = 目标存在;提示单向派生自目标
+    private func refreshHomeButton() {
+        let target = currentHomeTarget
+        homeButton.isEnabled = target != nil
+        let label: String
+        if let target, target == documentDirectoryURL?.standardizedFileURL {
+            label = "回到文档所在目录"
+        } else {
+            label = "回到当前用户 Home 目录"
+        }
+        homeButton.setAccessibilityLabel(label)
+        if homeButton.toolTip != label {
+            homeButton.toolTip = label
+            homeButton.image = NSImage(systemSymbolName: "house", accessibilityDescription: label)
+        }
+    }
+
     // MARK: - 动作
 
-    /// Home 按钮:抽屉根切回当前用户 Home 目录(与锚点菜单选择同一重锚路径)
+    /// Home 按钮:未在 Home 时回 Home;已在 Home 且有打开文件时回文档目录
+    /// (与锚点菜单选择同一重锚路径)
     @objc private func homeAction() {
-        onAnchorSelected?(homeURL)
+        guard let target = currentHomeTarget else { return }
+        onAnchorSelected?(target)
     }
 
     @objc private func refreshAction() {

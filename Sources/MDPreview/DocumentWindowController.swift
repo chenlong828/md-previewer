@@ -541,6 +541,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                     self.kernel.send("markClean")
                     // 另存为后文档目录变化,同步内核的图片路径换算基准
                     self.kernel.send("setBaseDir", ["path": url.deletingLastPathComponent().path])
+                    // 另存为/首次保存后文档目录变化:Home 按钮的第二落点跟随
+                    self.drawerView.setDocumentDirectory(url.deletingLastPathComponent())
                     self.updateTitle()
                     self.updateStateLabel()
                     self.startFileMonitor()
@@ -1577,8 +1579,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if directoryMode { updateTitle() }
     }
 
-    /// 抽屉内容刷新(打开文件/切换根后调用):load 内部对同根只重扫
+    /// 抽屉内容刷新(打开文件/切换根后调用):load 内部对同根只重扫。
+    /// 当前文档目录是 Home 按钮二次落点的唯一输入,先于装载投影给抽屉
+    /// (无根的新建空白窗口也要更新,否则 Home 状态会停留在上一个文档)。
     private func refreshDrawer() {
+        drawerView.setDocumentDirectory(fileURL?.deletingLastPathComponent())
         guard let root = currentDrawerRoot() else { return }
         drawerView.load(root: root)
         if let fileURL { drawerView.select(url: fileURL) }
