@@ -12,8 +12,10 @@ export function getMermaidView() {
 }
 
 function createMermaidView() {
-    let renderCounter = 0
     return $view(diagramSchema.node, () => (node, view, getPos) => {
+        // 渲染序号必须每个图表各自计数: 共用计数器会让同一批异步渲染
+        // 互相判为"过期", 只留下最后一张图。
+        let renderCounter = 0
         const dom = document.createElement('div')
         dom.dataset.type = 'diagram'
 
