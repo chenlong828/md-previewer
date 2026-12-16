@@ -1,0 +1,21 @@
+# SwiftLint 门禁配置（由 tools/check-swiftlint.sh 调用，build.sh 会执行）。
+# 当前按 SwiftLint 0.65.1 校准；升级 SwiftLint 后重跑门禁并核对规则变化。
+# 目标与 web 侧 ESLint 一致：优先拦截正确性/可维护性问题，不做大规模风格重排。
+included:
+  - Sources/MDPreview
+  - tools
+  - resources
+  - Package.swift
+
+disabled_rules:
+  # 短变量名（r/d/md/op 等）与长 JS 字符串在本代码库中属正常写法
+  - identifier_name
+  - line_length
+  # 现有多行集合字面量沿用尾逗号，先不为纯风格规则重排存量代码
+  - trailing_comma
+  # 以下为代码规模指标：Selftest/主窗口控制器天然超过默认阈值，不作为门禁
+  - function_body_length
+  - cyclomatic_complexity
+  - file_length
+  - type_body_length
+  - large_tuple

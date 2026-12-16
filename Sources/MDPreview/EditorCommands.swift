@@ -38,9 +38,9 @@ struct EditorCommandSpec {
     /// web 端命令名:格式组为 formatCommand 参数,表格组为 tableCommand 参数。
     /// nil 表示走控制器专用处理(撤销/重做/查找/源码模式/数学块/插入表格)。
     /// 双端一致性(JS 注册表存在同名命令)由 selftest 遍历校验。
-    var jsCommand: String? = nil
+    var jsCommand: String?
     /// formatCommand 的 payload(milkdown 命令为位置参数形态:标题级别是数字)
-    var jsPayload: Any? = nil
+    var jsPayload: Any?
 }
 
 enum EditorCommands {

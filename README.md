@@ -61,7 +61,7 @@ MDPreview 用 Swift/AppKit 做原生外壳，用本地 WKWebView 承载 [Milkdow
 
 ## 快速开始
 
-要求：macOS 13+、Xcode/Swift 5.9+、Node.js 18+（仅构建前端资源时需要）。
+要求：macOS 13+、Xcode/Swift 5.9+、Node.js 18+（仅构建前端资源时需要）、SwiftLint（`brew install swiftlint`）。
 
 ```bash
 git clone https://github.com/chenlong828/md-previewer.git
@@ -70,7 +70,7 @@ cd md-previewer
 open dist/MDPreview.app --args /path/to/note.md
 ```
 
-`build.sh` 会先打包前端资源，执行内核分层检查与 Node 测试，再编译 Swift 并组装 `dist/MDPreview.app`。
+`build.sh` 会先打包前端资源，执行 ESLint、内核分层检查与 Node 测试，再执行 SwiftLint 与 Swift 编译并组装 `dist/MDPreview.app`；任一门禁失败都会中断构建。
 
 传入目录会进入抽屉导航模式：
 
@@ -116,6 +116,7 @@ Markdown 解析与排版复用 Milkdown/remark 生态；Swift 与前端通过 v2
 ./.build/debug/MDPreview --selftest
 ./.build/debug/MDPreview --context-menu-test
 cd web && npm run verify
+./tools/check-swiftlint.sh
 ```
 
 多窗口、Dock 菜单、抽屉和截图另有 `--multiwindow-test`、`--dockmenu-test`、`--drawer-test`、`--screenshot` 入口，详见[诊断组件规格](doc/design/components/CMP-diagnostics/spec.md)。

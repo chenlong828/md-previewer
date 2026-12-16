@@ -2,7 +2,7 @@
 layer: design
 module: global
 status: current
-updated: 2026-12-13
+updated: 2026-12-16
 ---
 
 # 系统架构与设计取舍
@@ -463,3 +463,29 @@ Milkdown 7.7（ProseMirror）及其插件装配归 `components/editor`，明细�
 - 组合根（`assemble.js`/`ops.js`/`main.js`）是唯一可达全部层的文件。
 
 违规即构建失败——这条纪律挡的是「下一次图省事直接从别的组件拿函数」。
+
+## 5. 源码质量门禁（2026-12-16）
+
+`build.sh` 在打包前把静态检查作为硬门禁：前端 `npm run lint`、`web/check-kernel.mjs`、
+Node 测试，以及 Swift 侧 `tools/check-swiftlint.sh` 与 `-Xswiftc -warnings-as-errors`。
+任一门禁失败即中断构建，不存在"只打印 warning 继续"的路径。
+
+### 5.1 SwiftLint（`.swiftlint.yml` + `tools/check-swiftlint.sh`）
+
+- **入口**：`tools/check-swiftlint.sh`；`build.sh` 在 Swift 编译前调用，本地可单独执行。
+  缺少 `swiftlint` 时脚本以明确提示失败（`brew install swiftlint`），不静默跳过。
+- **检查范围**：`Sources/MDPreview`（应用 target）、`tools/`、`resources/`、`Package.swift`。
+- **失败口径**：`swiftlint lint --strict`，任何违规（原 warning 或 error）都使脚本非零退出、
+  构建中断。当前存量违规已清零，不维护全仓 baseline。
+- **规则**：SwiftLint 默认规则（含 `force_cast`、`force_try`、`unused_closure_parameter` 等）
+  启用；关闭 8 条与现状冲突的规则：
+  - `identifier_name`、`line_length`、`trailing_comma`：短名/长行/尾逗号存量多，
+    属纯风格，不做一次性全仓重排；
+  - `function_body_length`、`cyclomatic_complexity`、`file_length`、`type_body_length`、
+    `large_tuple`：代码规模指标，Selftest 与主窗口控制器天然超默认阈值。
+- **与编译器警告的分工**：SwiftLint 不替代 `-Xswiftc -warnings-as-errors`；
+  局部未使用变量等由编译器报错。个别有意例外用行内 `swiftlint:disable:next` 就近注记原因。
+- **缓存与版本**：缓存放 `.build/swiftlint-cache`（仓库内、已忽略），不依赖用户目录写权限；
+  本地按 SwiftLint 0.65.1 校准，升级后重跑门禁并按新版本规则调整配置。
+- **失效条件**：升级 SwiftLint 改变默认规则，或项目改用 SwiftFormat 等其他工具时，
+  按新工具重定规则与本节口径，不能保留已失效的规则名。

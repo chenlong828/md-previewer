@@ -33,7 +33,7 @@ let blue = color(0x4183C4)
 let paperTop = color(0xFFFFFF)
 let paperBottom = color(0xF2F2F3)
 
-let masterSize: CGFloat = 1024
+let baseSize: CGFloat = 1024
 let marginRatio: CGFloat = 60 / 1024
 let cornerRatio: CGFloat = 0.225
 let fontSizeRatio: CGFloat = 430 / 1024
@@ -41,7 +41,7 @@ let kernRatio: CGFloat = -0.035
 
 func renderIcon(pixels: Int) -> NSBitmapImageRep {
     let size = CGFloat(pixels)
-    let scale = size / masterSize
+    let scale = size / baseSize
 
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
                                pixelsWide: pixels, pixelsHigh: pixels,
@@ -54,7 +54,7 @@ func renderIcon(pixels: Int) -> NSBitmapImageRep {
     NSGraphicsContext.current = ctx
     ctx.imageInterpolation = .high
 
-    let margin = masterSize * marginRatio * scale
+    let margin = baseSize * marginRatio * scale
     let body = NSRect(x: margin, y: margin,
                       width: size - 2 * margin, height: size - 2 * margin)
     let radius = body.width * cornerRatio
@@ -76,7 +76,7 @@ func renderIcon(pixels: Int) -> NSBitmapImageRep {
     color(0x000000, 0.05).setStroke()
     border.stroke()
 
-    let fontSize = masterSize * fontSizeRatio * scale
+    let fontSize = baseSize * fontSizeRatio * scale
     let font = NSFont.systemFont(ofSize: fontSize, weight: .heavy)
     let kern = fontSize * kernRatio
     let baselineY = body.midY - font.capHeight / 2
@@ -129,7 +129,7 @@ iconutil.waitUntilExit()
 try? FileManager.default.removeItem(at: iconsetURL)
 
 guard iconutil.terminationStatus == 0 else {
-    FileHandle.standardError.write("iconutil 失败，退出码 \(iconutil.terminationStatus)\n".data(using: .utf8)!)
+    FileHandle.standardError.write(Data("iconutil 失败，退出码 \(iconutil.terminationStatus)\n".utf8))
     exit(1)
 }
 print("已生成 \(outputURL.path)（\(representations.count) 个尺寸，16–1024px）")

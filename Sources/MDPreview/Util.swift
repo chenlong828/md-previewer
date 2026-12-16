@@ -12,10 +12,11 @@ enum TextFile {
         }
         let gbEncoding = CFStringConvertEncodingToNSStringEncoding(
             CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue))
-        if let s = String(data: data, encoding: String.Encoding(rawValue: gbEncoding)) {
+        if let s = String(bytes: data, encoding: String.Encoding(rawValue: gbEncoding)) {
             return (s, "GB18030")
         }
-        // 最后兜底:损失性解码
+        // 最后兜底:损失性解码(非 failable,故意保留容忍坏字节的行为)
+        // swiftlint:disable:next optional_data_string_conversion
         return (String(decoding: data, as: UTF8.self), "UTF-8(有损)")
     }
 

@@ -16,7 +16,7 @@ final class ScreenshotRunner: NSObject {
         outputPath = output
 
         guard let controller = (NSApp.delegate as? AppDelegate)?.currentDocument else {
-            FileHandle.standardError.write("screenshot: no document controller\n".data(using: .utf8)!)
+            FileHandle.standardError.write(Data("screenshot: no document controller\n".utf8))
             exit(2)
         }
         self.controller = controller
@@ -36,7 +36,7 @@ final class ScreenshotRunner: NSObject {
                     self.waited = 0
                 } else if self.waited > 30 {
                     timer.invalidate()
-                    FileHandle.standardError.write("screenshot: editor not ready in 30s\n".data(using: .utf8)!)
+                    FileHandle.standardError.write(Data("screenshot: editor not ready in 30s\n".utf8))
                     exit(7)
                 }
             case .waitLoaded:
@@ -149,13 +149,13 @@ final class ScreenshotRunner: NSObject {
         webView.takeSnapshot(with: config) { [weak self] image, error in
             guard let self else { return }
             guard let image else {
-                FileHandle.standardError.write("screenshot failed: \(error?.localizedDescription ?? "?")\n".data(using: .utf8)!)
+                FileHandle.standardError.write(Data("screenshot failed: \(error?.localizedDescription ?? "?")\n".utf8))
                 exit(4)
             }
             guard let tiff = image.tiffRepresentation,
                   let rep = NSBitmapImageRep(data: tiff),
                   let png = rep.representation(using: .png, properties: [:]) else {
-                FileHandle.standardError.write("screenshot: png encode failed\n".data(using: .utf8)!)
+                FileHandle.standardError.write(Data("screenshot: png encode failed\n".utf8))
                 exit(5)
             }
             do {
@@ -163,7 +163,7 @@ final class ScreenshotRunner: NSObject {
                 print("SCREENSHOT saved: \(self.outputPath) (\(png.count) bytes)")
                 exit(0)
             } catch {
-                FileHandle.standardError.write("screenshot: write failed \(error)\n".data(using: .utf8)!)
+                FileHandle.standardError.write(Data("screenshot: write failed \(error)\n".utf8))
                 exit(6)
             }
         }

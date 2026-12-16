@@ -13,13 +13,16 @@ echo "==> [1/3] 构建前端资源 (esbuild)"
         npm install --registry="$NPM_REGISTRY" --no-audit --no-fund --cache ./.npm-cache
     fi
     node build.mjs
-    # 内核分层禁边 + 契约套件(纯 Node,不依赖 WebView):门禁失败即中断构建
+    # lint + 内核分层禁边 + 契约套件(纯 Node,不依赖 WebView):门禁失败即中断构建
+    npm run lint
     node check-kernel.mjs
     node --test test/
 )
 
 echo "==> [2/3] 编译 Swift ($CONFIG)"
-BUILD_FLAGS=(--disable-sandbox --manifest-cache none --cache-path ./.spm-cache)
+./tools/check-swiftlint.sh
+# 源码警告按错误处理: 历史遗留的未使用变量曾长期只打印不拦构建。
+BUILD_FLAGS=(--disable-sandbox --manifest-cache none --cache-path ./.spm-cache -Xswiftc -warnings-as-errors)
 if [ -n "${SWIFTPM_MODULECACHE_OVERRIDE:-}" ]; then :; else
     export SWIFTPM_MODULECACHE_OVERRIDE="$PWD/.modulecache"
 fi

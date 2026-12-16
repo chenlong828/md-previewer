@@ -724,7 +724,7 @@ if isSelftest {
 
         // 「打开最近使用」底层语义:当前窗口覆盖打开(菜单动作 openRecentFile 经此 helper)
         doc.openDocument(at: fileA) // 先切回 fileA,再经 helper 打开 fileB 验证同窗
-        let _ = waitForFileURL(fileA, timeout: 8.0)
+        _ = waitForFileURL(fileA, timeout: 8.0)
         if let fileB {
             AppDelegate.shared?.openInCurrentWindowOrNew(at: fileB)
             let opened = waitForFileURL(fileB, timeout: 8.0)

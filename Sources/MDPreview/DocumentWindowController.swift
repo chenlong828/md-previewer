@@ -400,11 +400,6 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         isLoadingContent = true
         let allowHighlight = text.utf8.count <= Self.codeHighlightByteLimit
         codeHighlightAllowed = allowHighlight
-        let opts: [String: Any] = [
-            "language": language,
-            "allowHighlight": allowHighlight,
-            "lineNumbers": Self.codeLineNumbersVisible,
-        ]
         kernel.send("setCode", [
             "text": text,
             "language": language,
@@ -956,8 +951,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    func zoomIn() { zoomScale = zoomScale * 1.1 }
-    func zoomOut() { zoomScale = zoomScale / 1.1 }
+    func zoomIn() { zoomScale *= 1.1 }
+    func zoomOut() { zoomScale /= 1.1 }
     func zoomReset() { zoomScale = 1.0 }
 
     // MARK: - 打印 / 导出
@@ -969,25 +964,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     func exportPDF() {
         guard isReady, !pendingExportPDF else { return }
         pendingExportPDF = true
-        inSourceModeIf { inSource in
-            self.measureAndCapturePDF(inSource: inSource)
-        }
+        measureAndCapturePDF()
     }
 
-    private func inSourceModeIf(_ handler: @escaping (Bool) -> Void) {
-        kernel.send("getState") { result in
-            handler((try? result.get())?["sourceMode"] as? Bool ?? false)
-        }
-    }
-
-    private func measureAndCapturePDF(inSource: Bool) {
-        // 内容面选择:代码文档取 #code-view(只读源码面),与 isSourceMode 无关
-        let bodySel: String
-        if isCodeDocument {
-            bodySel = "document.getElementById('code-view')"
-        } else {
-            bodySel = inSource ? "document.getElementById('source-editor')" : "document.getElementById('app')"
-        }
+    private func measureAndCapturePDF() {
+        // 内容几何由内核 getContentSize 统一测量,内容面(渲染/源码/代码视图)
+        // 已由当前 DOM 状态决定,壳侧不再选择节点。
         kernel.send("getContentSize") { [weak self] result in
             guard let self else { return }
             guard let dims = try? result.get(),
@@ -1271,8 +1253,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard !isCodeDocument else { return } // 代码文档没有图片资源,不做清理
         guard let fileURL else { return } // 新建未保存文档:无资源目录,无清理对象
         // 引用集合由内核给出（解析单点在 web）；取不到就保守跳过——宁可不删，不可误删
-        kernel.send("getResourceRefs", timeout: 2) { [weak self] result in
-            guard let self else { return }
+        kernel.send("getResourceRefs", timeout: 2) { result in
             guard case .success(let payload) = result,
                   let paths = payload["paths"] as? [String] else {
                 os_log(.error, "资源清理:引用集合不可得,跳过 %{public}@", fileURL.lastPathComponent)
