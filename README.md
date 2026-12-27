@@ -2,7 +2,7 @@
 
 **macOS 上的 Typora 风格 Markdown 编辑器。** 打开即写，所见即所得，不需要预览分栏；也可以把代码文件当作只读文档来阅读。
 
-![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black) ![Swift + WKWebView](https://img.shields.io/badge/Swift-AppKit%20%2B%20WKWebView-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green)
+![macOS 14.4+](https://img.shields.io/badge/macOS-14.4%2B-black) ![Swift + WKWebView](https://img.shields.io/badge/Swift-AppKit%20%2B%20WKWebView-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
 <p align="center">
   <img src="assets/readme/features-1.png" alt="MDPreview 真实渲染：标题、行内语法、表格、数学公式与 Mermaid 图表" width="100%">
@@ -61,7 +61,7 @@ MDPreview 用 Swift/AppKit 做原生外壳，用本地 WKWebView 承载 [Milkdow
 
 ## 快速开始
 
-要求：macOS 13+、Xcode/Swift 5.9+、Node.js 18+（仅构建前端资源时需要）、SwiftLint（`brew install swiftlint`）。
+要求：macOS 14.4+（Mermaid 13 需要 Safari 17.4+）、Xcode/Swift 5.9+、Node.js 22.12+（仅构建前端资源时需要）、SwiftLint（`brew install swiftlint`）。
 
 ```bash
 git clone https://github.com/chenlong828/md-previewer.git
@@ -132,7 +132,7 @@ cd web && npm run verify
 
 ## 已知边界
 
-- 仅支持 macOS 13+，不是跨平台编辑器。
+- 仅支持 macOS 14.4+，不是跨平台编辑器。
 - 一个窗口一个文档，不提供多标签（有意为之）；目录模式占用一个窗口。
 - 文件抽屉的 Home 在文件模式下可在 Home 与当前文档目录之间往返；目录模式没有打开文件，按 Home 回到用户目录后，需展开树或重新打开目录才能回去。
 - 代码文件只读，不支持编辑、保存、LSP 或代码折叠。

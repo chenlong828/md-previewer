@@ -4,6 +4,10 @@
   "version": "1.0.0",
   "//milkdown-versions": "版本策略(勿盲改):@milkdown/* 锁 7.7.0;@milkdown/plugin-math 锁 7.5.9——7.5.9+7.7.0 为已知工作组合(selftest 行内/块级 KaTeX 渲染断言守门);7.7 全家桶曾在 addRow*Command 等处引入回归(表格命令因此自实现,见 web/src/tables.js 头注释),统一版本前必须带行为断言重验。ProseMirror 一律从 @milkdown/prose 取用,禁止引入独立 prosemirror-* 依赖(防双来源,node check-deps.mjs 校验)。",
   "type": "module",
+  "//mermaid-versions": "Mermaid 13.0.0；@milkdown/plugin-diagram 仍声明 ^10.9.0，用 overrides 收敛到根版本避免双运行时。升级前跑 web/test/mermaid-theme.test.js。",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "build": "node build.mjs",
     "lint": "eslint src",
@@ -28,8 +32,11 @@
     "@milkdown/transformer": "7.7.0",
     "@milkdown/utils": "7.7.0",
     "katex": "^0.16.11",
-    "mermaid": "^10.9.0",
+    "mermaid": "^13.0.0",
     "refractor": "^5.0.0"
+  },
+  "overrides": {
+    "mermaid": "$mermaid"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

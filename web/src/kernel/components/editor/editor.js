@@ -17,7 +17,7 @@ import { notify } from '../../shared/bus.js'
 import { use } from '../../shared/ports.js'
 import { scheduleStats } from './stats.js'
 import { selInfoProse } from './selinfo.js'
-import { getMermaidView } from './mermaid-view.js'
+import { getMermaidView, rerenderMermaidDiagrams } from './mermaid-view.js'
 import { getImageView } from './image-view.js'
 import { getLinkView } from './link-view.js'
 import { cloneReadonly } from '../../shared/readonly-clone.js'
@@ -28,13 +28,43 @@ export function applyThemeDom() {
     document.documentElement.dataset.theme = state.theme
 }
 
+// Mermaid 13 的 base 主题配色与 agent-flow-ui 的文件预览一致（浅色），深色按同一组角色映射。
+const MERMAID_THEME_VARIABLES = {
+    light: {
+        primaryColor: '#eef4ff',
+        primaryTextColor: '#1f2937',
+        primaryBorderColor: '#93c5fd',
+        lineColor: '#64748b',
+        secondaryColor: '#f8fafc',
+        tertiaryColor: '#f1f5f9',
+        background: '#ffffff',
+    },
+    dark: {
+        primaryColor: '#1e293b',
+        primaryTextColor: '#e2e8f0',
+        primaryBorderColor: '#60a5fa',
+        lineColor: '#94a3b8',
+        secondaryColor: '#111827',
+        tertiaryColor: '#1b2433',
+        background: '#2b2b2b',
+    },
+}
+
 export function applyMermaidTheme() {
+    const dark = state.theme === 'dark'
     mermaid.initialize({
         startOnLoad: false,
         securityLevel: 'loose',
-        theme: state.theme === 'dark' ? 'dark' : 'default',
+        theme: 'base',
         fontFamily: 'inherit',
+        themeVariables: {
+            ...MERMAID_THEME_VARIABLES[dark ? 'dark' : 'light'],
+            fontFamily: 'inherit',
+            fontSize: '13px',
+            darkMode: dark,
+        },
     })
+    rerenderMermaidDiagrams()
 }
 
 
@@ -43,8 +73,6 @@ export function applyMermaidTheme() {
 // 代码高亮语法注册(single source:web/src/languages.js)：
 // 代码视图与围栏代码块共用同一 refractor 注册表。
 export async function createEditor() {
-    applyMermaidTheme()
-
     const pluginSet = state.pluginSet || 'full'
     const useDiagram = pluginSet === 'full'
     const useMath = pluginSet === 'full' || pluginSet === 'no-diagram'
@@ -101,6 +129,10 @@ export async function createEditor() {
         .use(use('findService').findProsePlugin)
         .use(selInfoProse)
         .create()
+
+    // plugin-diagram 的 schema 初始化会 mermaid.initialize({ startOnLoad:false })，
+    // 覆盖前面设置的配置；在编辑器创建完成后重放主题，确保首张图也使用约定主题。
+    applyMermaidTheme()
 
     editor.action((ctx) => {
         ctx.get(listenerCtx).markdownUpdated((_ctx, markdown, _prev) => {

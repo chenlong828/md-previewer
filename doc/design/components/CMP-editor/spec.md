@@ -3,7 +3,7 @@ layer: design
 module: editing
 component: CMP-editor
 status: active
-updated: 2026-11-28
+updated: 2026-12-27
 ---
 
 # CMP-editor 组件规格
@@ -19,6 +19,8 @@ updated: 2026-11-28
 - 内部逻辑：web 实现分布在内核组件里（`web/src/kernel/components/`），对外只有 op 名，不再有 `window.mdbridge` 方法面；`components/editor/editor.js` 装配 Milkdown 与插件；`kernel/ops.js` 汇总各组件 op；`commands.js`/`tables.js` 是命令表；`components/find/` 是查找；`mermaid-view.js`/`image-view.js` 是 NodeView；`shared/state.js` 持文档与基线，`shared/bus.js` 是通知端口。
 - 拥有的数据：当前编辑器文档（内存）、源码模式状态、查找 UI 状态、选择/表格状态；不拥有磁盘文件。
 - 变化轴：编辑器框架与插件版本、命令表、渲染扩展。
+- Mermaid 13 渲染：`applyMermaidTheme()` 按亮/暗主题使用 base + themeVariables（与文件预览同一套配色），
+  编辑器创建完成后重放配置，主题切换时经 NodeView 注册表重绘；`web/test/mermaid-theme.test.js` 守门。
 - 公开契约（含能力 ID）：
   - `CMP-editor#init`：`init` op（含 `opts.protocolVersion`）；`#set-markdown`/`#get-markdown`：`setMarkdown`/`getMarkdown`（渲染态口径）/`getSaveMarkdown`（写盘口径）。
   - `CMP-editor#format-command`：`formatCommand{name, payload?}`，按 `EditorCommands` 的动作名执行。
@@ -39,7 +41,7 @@ updated: 2026-11-28
   - `CMP-editor/web/src/kernel/components/editor/mermaid-view.js#getMermaidView`
   - `CMP-editor/web/src/kernel/shared/state.js#setMode`（模式迁移唯一入口）
   - `CMP-editor/Sources/MDPreview/EditorWebView.swift#EditorWebView`
-- 依赖：Milkdown 7.7 / ProseMirror / KaTeX / Mermaid / Prism；`CMP-kernel-contract`（op 注册与信封）、`CMP-kernel-semantics`（装载/保存口径）、`CMP-image#node-view`（图片 NodeView 与导入回插）；`CMP-app-shell` 的 op 转发（菜单 → `formatCommand`/`tableCommand`）；`CMP-code-view` 的 `web/src/kernel/components/code/languages.js`（refractor 语法注册表）与 §2.6 token 调色板共享。
+- 依赖：Milkdown 7.7 / ProseMirror / KaTeX / Mermaid 13 / Prism；`CMP-kernel-contract`（op 注册与信封）、`CMP-kernel-semantics`（装载/保存口径）、`CMP-image#node-view`（图片 NodeView 与导入回插）；`CMP-app-shell` 的 op 转发（菜单 → `formatCommand`/`tableCommand`）；`CMP-code-view` 的 `web/src/kernel/components/code/languages.js`（refractor 语法注册表）与 §2.6 token 调色板共享。
 - 冷热属性：编辑输入是热路径；内部不得同步调用文件 IO/导出。
 - 尺寸预算：目标 ≤120k token；当前约 2.1k 行 web（`link-view.js` 约 480 行；其余同前：`ops.js` 442 + `editor.js` 186 + `tables.js` 156 + `find-bar.js` 149 + `find.js` 92 + `mermaid-view.js` 117 + `image-view.js` 178 + 其余约 280）+ 165 行 Swift，实测待脚本。
 - 单独运行：`./.build/debug/MDPreview --selftest`；视觉用 `--screenshot`。

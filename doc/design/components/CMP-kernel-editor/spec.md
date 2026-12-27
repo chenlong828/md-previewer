@@ -3,7 +3,7 @@ layer: design
 module: kernel
 component: CMP-kernel-editor
 status: active
-updated: 2026-11-28
+updated: 2026-12-27
 ---
 
 # CMP-kernel-editor 组件规格
@@ -45,4 +45,6 @@ updated: 2026-11-28
 - Node core 组 `requestStats`、`debugFocusTable`、`tableInfo.row/col` 与「插入后光标进入新行/新列」断言（`web/test/core.test.js`）。
 - 缩略图：`--selftest`「缩略图 默认显示」验证快照可被消费（`mode=fit|crop`、顶左、内容矩形有效）；Node surface 用例验证 Markdown source 生命周期。
 - 禁边：`node check-kernel.mjs` 校验「组件只 import 自身 + shared + semantics」。
+- Mermaid 13 主题回归：`web/test/mermaid-theme.test.js` 断言首屏使用约定主题变量、切深色后重绘；
+  `web/test/mermaid.test.js` 守多图各自渲染。
 - 回归门：Node 92 项 + selftest 146 项 + `--context-menu-test` 全绿，断言数只增不减。

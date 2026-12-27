@@ -6,9 +6,15 @@ import { diagramSchema } from '@milkdown/plugin-diagram'
 import mermaid from 'mermaid'
 
 let mermaidView = null
+const liveRenderers = new Set()
 
 export function getMermaidView() {
     return (mermaidView ??= createMermaidView())
+}
+
+/** 主题切换后让已存在的图重绘：Mermaid 13 的主题写进每张 SVG 的变量里。 */
+export function rerenderMermaidDiagrams() {
+    for (const rerender of liveRenderers) rerender()
 }
 
 function createMermaidView() {
@@ -95,6 +101,7 @@ function createMermaidView() {
             setTimeout(() => srcArea.focus(), 0)
         })
 
+        liveRenderers.add(render)
         render()
 
         return {
@@ -113,7 +120,7 @@ function createMermaidView() {
             ignoreMutation() {
                 return true
             },
-            destroy() { /* 无需清理 */ },
+            destroy() { liveRenderers.delete(render) },
         }
     })
 }
